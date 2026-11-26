@@ -189,7 +189,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return result.user;
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'Falha ao autenticar com o Google.';
-      if (!msg.includes('popup-closed-by-user')) {
+      if (msg.includes('unauthorized-domain')) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setAuthError(
+          `Domínio (${host}) ainda não autorizado no Firebase Auth. Adicione-o em Firebase Console > Authentication > Settings > Authorized domains.`
+        );
+      } else if (msg.includes('popup-blocked')) {
+        setAuthError('O navegador bloqueou o pop-up de login. Permita pop-ups para este site e tente novamente.');
+      } else if (!msg.includes('popup-closed-by-user')) {
         setAuthError('Não foi possível concluir o login com o Google. Tente novamente.');
       }
       return null;

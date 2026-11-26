@@ -104,6 +104,78 @@ Como conduzir a conversa:
 4. Quando o usuário tiver fornecido nome, WhatsApp e renda (ou pedir para ver a simulação), marque readyForBrokerHandoff = true e oriente-o a concluir e enviar o cadastro no formulário ao lado para visualizar a estimativa completa e receber o retorno da Pitágoras Vendas.
 5. Mantenha respostas objetivas (2 a 4 frases), humanas e sem promessas comerciais.`;
 
+async function callGeminiWithRetry(
+  contents: Array<{ role: string; parts: Array<{ text: string }> }>
+) {
+  const maxAttempts = 3;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents,
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTION,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              reply: {
+                type: Type.STRING,
+                description:
+                  'Resposta conversacional em português para o comprador.',
+              },
+              extractedData: {
+                type: Type.OBJECT,
+                properties: {
+                  buyerName: { type: Type.STRING },
+                  buyerPhone: { type: Type.STRING },
+                  city: { type: Type.STRING },
+                  stateUf: { type: Type.STRING },
+                  monthlyIncome: { type: Type.NUMBER },
+                  fgtsBalance: { type: Type.NUMBER },
+                  downPayment: { type: Type.NUMBER },
+                  hasDependents: { type: Type.BOOLEAN },
+                  firstProperty: { type: Type.BOOLEAN },
+                  formalEmployment3Years: { type: Type.BOOLEAN },
+                  interestedDevelopment: { type: Type.STRING },
+                },
+              },
+              readyForBrokerHandoff: {
+                type: Type.BOOLEAN,
+                description:
+                  'True se já há nome, WhatsApp e renda para enviar à fila.',
+              },
+              aiSummary: {
+                type: Type.STRING,
+                description:
+                  'Resumo executivo curto (até 400 caracteres) para o corretor.',
+              },
+            },
+            required: ['reply', 'readyForBrokerHandoff', 'aiSummary'],
+          },
+        },
+      });
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const isTransient =
+        msg.includes('503') ||
+        msg.includes('429') ||
+        msg.includes('UNAVAILABLE') ||
+        msg.includes('RESOURCE_EXHAUSTED') ||
+        msg.includes('fetch failed');
+      if (!isTransient || attempt === maxAttempts) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+    }
+  }
+
+  throw lastError;
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
@@ -209,52 +281,14 @@ async function startServer() {
         ...sanitizedMessages,
       ];
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents,
-        config: {
-          systemInstruction: SYSTEM_INSTRUCTION,
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              reply: {
-                type: Type.STRING,
-                description: 'Resposta conversacional em português para o comprador.',
-              },
-              extractedData: {
-                type: Type.OBJECT,
-                properties: {
-                  buyerName: { type: Type.STRING },
-                  buyerPhone: { type: Type.STRING },
-                  city: { type: Type.STRING },
-                  stateUf: { type: Type.STRING },
-                  monthlyIncome: { type: Type.NUMBER },
-                  fgtsBalance: { type: Type.NUMBER },
-                  downPayment: { type: Type.NUMBER },
-                  hasDependents: { type: Type.BOOLEAN },
-                  firstProperty: { type: Type.BOOLEAN },
-                  formalEmployment3Years: { type: Type.BOOLEAN },
-                  interestedDevelopment: { type: Type.STRING },
-                },
-              },
-              readyForBrokerHandoff: {
-                type: Type.BOOLEAN,
-                description:
-                  'True se já há nome, WhatsApp e renda para enviar à fila.',
-              },
-              aiSummary: {
-                type: Type.STRING,
-                description:
-                  'Resumo executivo curto (até 400 caracteres) para o corretor.',
-              },
-            },
-            required: ['reply', 'readyForBrokerHandoff', 'aiSummary'],
-          },
-        },
-      });
+      const response = await callGeminiWithRetry(contents);
 
-      const rawText = (response.text ?? '').trim();
+      const rawText = (response.text ?? '')
+        .trim()
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
       if (!rawText) {
         res.status(502).json({ error: 'Resposta vazia do agente virtual.' });
         return;
@@ -268,9 +302,15 @@ async function startServer() {
           ? error.message
           : 'Erro interno ao processar qualificação.';
       console.error('Erro em /api/agent/chat:', message);
-      res.status(500).json({
-        error:
-          'Não foi possível consultar o agente virtual no momento. Tente novamente em instantes.',
+      const isBusy =
+        message.includes('503') ||
+        message.includes('429') ||
+        message.includes('UNAVAILABLE') ||
+        message.includes('RESOURCE_EXHAUSTED');
+      res.status(isBusy ? 503 : 500).json({
+        error: isBusy
+          ? 'A Clara está recebendo muitos atendimentos neste instante. Clique para enviar novamente em alguns segundos.'
+          : 'Não foi possível consultar o agente virtual no momento. Tente novamente em instantes.',
         details: message,
       });
     }
