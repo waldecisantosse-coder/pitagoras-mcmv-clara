@@ -1,0 +1,357 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Hardened Primitives ===
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email in ['waldecisantose@gmail.com', 'waldecisantosse@gmail.com'];
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isApprovedBroker() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/brokers/$(request.auth.uid));
+    }
+
+    function isBrokerOrAdmin() {
+      return isAdmin() || isApprovedBroker();
+    }
+
+    // === Entity Validation Blueprints ===
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role is string && data.role in ['buyer', 'broker', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.phone is string && data.phone.size() <= 25
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBrokerProfile(data, brokerId) {
+      return data.keys().hasAll(['uid', 'name', 'creci', 'city', 'specialty', 'isOnline', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'creci', 'city', 'specialty', 'isOnline', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == brokerId && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.creci is string && data.creci.size() >= 3 && data.creci.size() <= 30
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && data.specialty is string && data.specialty.size() >= 2 && data.specialty.size() <= 120
+        && data.isOnline is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll([
+          'ownerId', 'buyerName', 'buyerPhone', 'buyerEmail', 'city', 'stateUf',
+          'monthlyIncome', 'fgtsBalance', 'downPayment', 'hasDependents',
+          'firstProperty', 'formalEmployment3Years', 'mcmvTier',
+          'estimatedSubsidy', 'maxPropertyValue', 'estimatedInstallment',
+          'qualificationScore', 'aiSummary', 'interestedDevelopment', 'consentAccepted',
+          'status', 'assignedBrokerId', 'assignedBrokerName',
+          'scheduledVisitAt', 'claimedAt', 'brokerResponded', 'requeuedCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'buyerName', 'buyerPhone', 'buyerEmail', 'city', 'stateUf',
+          'monthlyIncome', 'fgtsBalance', 'downPayment', 'hasDependents',
+          'firstProperty', 'formalEmployment3Years', 'mcmvTier',
+          'estimatedSubsidy', 'maxPropertyValue', 'estimatedInstallment',
+          'qualificationScore', 'aiSummary', 'interestedDevelopment', 'consentAccepted',
+          'status', 'assignedBrokerId', 'assignedBrokerName',
+          'scheduledVisitAt', 'claimedAt', 'brokerResponded', 'requeuedCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.buyerName is string && data.buyerName.size() >= 2 && data.buyerName.size() <= 100
+        && data.buyerPhone is string && data.buyerPhone.size() >= 8 && data.buyerPhone.size() <= 25 && data.buyerPhone.matches('^[0-9+\\-\\s()]+$')
+        && data.buyerEmail is string && (data.buyerEmail == '' || (data.buyerEmail.size() >= 5 && data.buyerEmail.size() <= 120))
+        && data.city is string && data.city.size() <= 80
+        && data.stateUf is string && (data.stateUf == '' || (data.stateUf.size() == 2 && data.stateUf.matches('^[A-Z]{2}$')))
+        && data.monthlyIncome is number && data.monthlyIncome > 0 && data.monthlyIncome <= 1000000
+        && data.fgtsBalance is number && data.fgtsBalance >= 0 && data.fgtsBalance <= 5000000
+        && data.downPayment is number && data.downPayment >= 0 && data.downPayment <= 5000000
+        && data.hasDependents is bool
+        && data.firstProperty is bool
+        && data.formalEmployment3Years is bool
+        && data.mcmvTier is string && data.mcmvTier in ['Faixa 1', 'Faixa 2', 'Faixa 3', 'Acima da Faixa']
+        && data.estimatedSubsidy is number && data.estimatedSubsidy >= 0 && data.estimatedSubsidy <= 100000
+        && data.maxPropertyValue is number && data.maxPropertyValue >= 0 && data.maxPropertyValue <= 1000000
+        && data.estimatedInstallment is number && data.estimatedInstallment >= 0 && data.estimatedInstallment <= 50000
+        && data.qualificationScore is number && data.qualificationScore >= 0 && data.qualificationScore <= 100
+        && data.aiSummary is string && data.aiSummary.size() <= 1200
+        && data.interestedDevelopment is string && data.interestedDevelopment.size() <= 120
+        && data.consentAccepted is bool && data.consentAccepted == true
+        && data.status is string && data.status in ['novo', 'em_atendimento', 'visita_agendada', 'aprovado', 'arquivado']
+        && data.assignedBrokerId is string && data.assignedBrokerId.size() <= 128 && (data.assignedBrokerId == '' || isValidId(data.assignedBrokerId))
+        && data.assignedBrokerName is string && data.assignedBrokerName.size() <= 100
+        && data.scheduledVisitAt is string && data.scheduledVisitAt.size() <= 60
+        && (data.claimedAt == null || data.claimedAt is timestamp)
+        && data.brokerResponded is bool
+        && data.requeuedCount is number && data.requeuedCount >= 0 && data.requeuedCount <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeadMessage(data, leadId) {
+      return data.keys().hasAll([
+          'leadId', 'leadOwnerId', 'assignedBrokerId',
+          'senderId', 'senderName', 'senderRole', 'text', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'leadId', 'leadOwnerId', 'assignedBrokerId',
+          'senderId', 'senderName', 'senderRole', 'text', 'createdAt'
+        ])
+        && data.leadId is string && data.leadId == leadId && isValidId(data.leadId)
+        && data.leadOwnerId is string && isValidId(data.leadOwnerId)
+        && data.assignedBrokerId is string && data.assignedBrokerId.size() <= 128 && (data.assignedBrokerId == '' || isValidId(data.assignedBrokerId))
+        && data.senderId is string && isValidId(data.senderId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100
+        && data.senderRole is string && data.senderRole in ['buyer', 'broker', 'agent']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    // === Admins Collection ===
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create, update, delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // === Users Collection & Isolated Private PII ===
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().role == 'buyer') ||
+          isAdmin()
+        );
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && docId == 'info'
+          && (isOwner(userId) || isAdmin())
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && docId == 'info'
+          && (isOwner(userId) || isAdmin())
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    // === Brokers Collection ===
+    match /brokers/{brokerId} {
+      allow get: if isValidId(brokerId) && isVerifiedUser();
+      allow list: if isVerifiedUser() && (
+        existing().isOnline == true ||
+        existing().uid == request.auth.uid ||
+        isBootstrappedAdmin()
+      );
+      allow create: if isValidId(brokerId)
+        && isAdmin()
+        && isValidBrokerProfile(incoming(), brokerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(brokerId)
+        && isValidBrokerProfile(incoming(), brokerId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(brokerId) && incoming().diff(existing()).affectedKeys().hasOnly(['isOnline', 'city', 'specialty', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'creci', 'city', 'specialty', 'isOnline', 'updatedAt']))
+        );
+      allow delete: if isValidId(brokerId) && isAdmin();
+    }
+
+    // === Leads Collection ===
+    match /leads/{leadId} {
+      // Only authorized brokers/admins (or authenticated signed-in lead owners) can read leads.
+      // Unauthenticated public visitors can NEVER read any lead.
+      allow get: if isValidId(leadId) && isVerifiedUser() && (
+        (existing().ownerId == request.auth.uid && existing().ownerId != 'public_web') ||
+        existing().assignedBrokerId == request.auth.uid ||
+        isBrokerOrAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        (existing().ownerId == request.auth.uid && existing().ownerId != 'public_web') ||
+        existing().assignedBrokerId == request.auth.uid ||
+        isBootstrappedAdmin()
+      );
+
+      // Public write-only submission (or signed-in submission) with strict blueprint & initial queue state
+      allow create: if isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().status == 'novo'
+        && incoming().assignedBrokerId == ''
+        && incoming().assignedBrokerName == ''
+        && incoming().scheduledVisitAt == ''
+        && incoming().claimedAt == null
+        && incoming().brokerResponded == false
+        && incoming().requeuedCount == 0
+        && (
+          (!isSignedIn() && incoming().ownerId == 'public_web') ||
+          (isVerifiedUser() && incoming().ownerId == request.auth.uid) ||
+          isAdmin()
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Admin override
+          isAdmin() ||
+          // Atomic Single-Broker Claim (only when unassigned & novo)
+          (
+            isBrokerOrAdmin() &&
+            existing().status == 'novo' &&
+            existing().assignedBrokerId == '' &&
+            incoming().assignedBrokerId == request.auth.uid &&
+            incoming().status == 'em_atendimento' &&
+            incoming().claimedAt == request.time &&
+            incoming().brokerResponded == false &&
+            incoming().requeuedCount == existing().requeuedCount &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'assignedBrokerId', 'assignedBrokerName', 'status', 'claimedAt', 'brokerResponded', 'updatedAt'
+            ])
+          ) ||
+          // 5-Minute SLA Return-to-Queue when claimed broker has not responded
+          (
+            isBrokerOrAdmin() &&
+            existing().status == 'em_atendimento' &&
+            existing().brokerResponded == false &&
+            existing().claimedAt is timestamp &&
+            request.time >= existing().claimedAt + duration.value(5, 'm') &&
+            incoming().status == 'novo' &&
+            incoming().assignedBrokerId == '' &&
+            incoming().assignedBrokerName == '' &&
+            incoming().claimedAt == null &&
+            incoming().brokerResponded == false &&
+            incoming().requeuedCount == existing().requeuedCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'assignedBrokerId', 'assignedBrokerName', 'status', 'claimedAt', 'requeuedCount', 'updatedAt'
+            ])
+          ) ||
+          // Assigned broker updates status, visit schedule, or marks response
+          (
+            isBrokerOrAdmin() &&
+            !(existing().status in ['aprovado', 'arquivado']) &&
+            existing().assignedBrokerId == request.auth.uid &&
+            incoming().claimedAt == existing().claimedAt &&
+            incoming().requeuedCount == existing().requeuedCount &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'scheduledVisitAt', 'brokerResponded', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(leadId) && isAdmin();
+
+      // === Lead Messages Subcollection (Master Gate) ===
+      match /messages/{messageId} {
+        allow get: if isValidId(leadId) && isValidId(messageId) && isVerifiedUser() && (
+          (get(/databases/$(database)/documents/leads/$(leadId)).data.ownerId == request.auth.uid &&
+           get(/databases/$(database)/documents/leads/$(leadId)).data.ownerId != 'public_web') ||
+          get(/databases/$(database)/documents/leads/$(leadId)).data.assignedBrokerId == request.auth.uid ||
+          isBrokerOrAdmin()
+        );
+        allow list: if isValidId(leadId) && isVerifiedUser() && (
+          (existing().leadOwnerId == request.auth.uid && existing().leadOwnerId != 'public_web') ||
+          existing().assignedBrokerId == request.auth.uid ||
+          isBootstrappedAdmin()
+        );
+        allow create: if isValidId(leadId) && isValidId(messageId) && isVerifiedUser()
+          && isValidLeadMessage(incoming(), leadId)
+          && incoming().senderId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/leads/$(leadId))
+          && incoming().leadOwnerId == get(/databases/$(database)/documents/leads/$(leadId)).data.ownerId
+          && incoming().assignedBrokerId == get(/databases/$(database)/documents/leads/$(leadId)).data.assignedBrokerId
+          && (
+            (
+              get(/databases/$(database)/documents/leads/$(leadId)).data.ownerId == request.auth.uid &&
+              get(/databases/$(database)/documents/leads/$(leadId)).data.ownerId != 'public_web' &&
+              incoming().senderRole in ['buyer', 'agent']
+            ) ||
+            (
+              (
+                get(/databases/$(database)/documents/leads/$(leadId)).data.assignedBrokerId == request.auth.uid ||
+                isAdmin()
+              ) &&
+              incoming().senderRole == 'broker'
+            )
+          );
+        allow update: if false;
+        allow delete: if isValidId(leadId) && isValidId(messageId) && isAdmin();
+      }
+    }
+  }
+}

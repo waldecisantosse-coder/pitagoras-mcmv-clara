@@ -1,0 +1,8 @@
+{
+  "name": "MCMV Lead Agent",
+  "description": "Agente virtual para qualificação de leads do programa Minha Casa Minha Vida, conectando interessados a corretores em tempo real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

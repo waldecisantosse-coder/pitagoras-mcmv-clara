@@ -1,0 +1,347 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public profile metadata for an authenticated user (buyer, broker, or admin) without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the user."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["buyer", "broker", "admin"],
+          "description": "Role of the user in the platform."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document for user contact details.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 25
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "phone", "updatedAt"]
+    },
+    "BrokerProfile": {
+      "title": "BrokerProfile",
+      "description": "Approved licensed real estate broker available for real-time MCMV lead handoff.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "creci": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "specialty": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "isOnline": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "creci", "city", "specialty", "isOnline", "createdAt", "updatedAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "MCMV buyer lead submitted via public Pitágoras Vendas form and distributed to authorized brokers.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "buyerPhone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 25,
+          "pattern": "^[0-9+\\-\\s()]+$"
+        },
+        "buyerEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "city": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "stateUf": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2
+        },
+        "monthlyIncome": {
+          "type": "number"
+        },
+        "fgtsBalance": {
+          "type": "number"
+        },
+        "downPayment": {
+          "type": "number"
+        },
+        "hasDependents": {
+          "type": "boolean"
+        },
+        "firstProperty": {
+          "type": "boolean"
+        },
+        "formalEmployment3Years": {
+          "type": "boolean"
+        },
+        "mcmvTier": {
+          "type": "string",
+          "enum": ["Faixa 1", "Faixa 2", "Faixa 3", "Acima da Faixa"]
+        },
+        "estimatedSubsidy": {
+          "type": "number"
+        },
+        "maxPropertyValue": {
+          "type": "number"
+        },
+        "estimatedInstallment": {
+          "type": "number"
+        },
+        "qualificationScore": {
+          "type": "number"
+        },
+        "aiSummary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200
+        },
+        "interestedDevelopment": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "consentAccepted": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["novo", "em_atendimento", "visita_agendada", "aprovado", "arquivado"]
+        },
+        "assignedBrokerId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "assignedBrokerName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "scheduledVisitAt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "brokerResponded": {
+          "type": "boolean"
+        },
+        "requeuedCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "buyerName",
+        "buyerPhone",
+        "buyerEmail",
+        "city",
+        "stateUf",
+        "monthlyIncome",
+        "fgtsBalance",
+        "downPayment",
+        "hasDependents",
+        "firstProperty",
+        "formalEmployment3Years",
+        "mcmvTier",
+        "estimatedSubsidy",
+        "maxPropertyValue",
+        "estimatedInstallment",
+        "qualificationScore",
+        "aiSummary",
+        "interestedDevelopment",
+        "consentAccepted",
+        "status",
+        "assignedBrokerId",
+        "assignedBrokerName",
+        "scheduledVisitAt",
+        "claimedAt",
+        "brokerResponded",
+        "requeuedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeadMessage": {
+      "title": "LeadMessage",
+      "description": "Real-time chat message between buyer, AI agent summary, and assigned broker.",
+      "type": "object",
+      "properties": {
+        "leadId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "leadOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assignedBrokerId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["buyer", "broker", "agent"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "leadId",
+        "leadOwnerId",
+        "assignedBrokerId",
+        "senderId",
+        "senderName",
+        "senderRole",
+        "text",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public user profile metadata."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII for user contact information."
+    },
+    "/brokers/{brokerId}": {
+      "schema": { "$ref": "#/entities/BrokerProfile" },
+      "description": "Approved real estate brokers available for MCMV lead handoff."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Qualified MCMV buyer leads with consent, eligibility estimate, and SLA distribution state."
+    },
+    "/leads/{leadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/LeadMessage" },
+      "description": "Real-time conversation messages between buyer and assigned broker."
+    }
+  }
+}
