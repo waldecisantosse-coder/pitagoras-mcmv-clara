@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, Building2 } from 'lucide-react';
+import heroResidenceImg from '../assets/images/hero_mcmv_residence_1795607395861.jpg';
 
 interface HeroSectionProps {
   onStartQualification: () => void;
@@ -86,7 +87,7 @@ export function HeroSection({
             <div className="h-full min-h-[300px] lg:min-h-[420px] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 relative">
               {!imageError ? (
                 <img
-                  src="/src/assets/images/hero_mcmv_residence_1795607395861.jpg"
+                  src={heroResidenceImg}
                   alt="Condomínio residencial moderno elegível ao programa Minha Casa Minha Vida com área verde e famílias"
                   referrerPolicy="no-referrer"
                   onError={() => setImageError(true)}

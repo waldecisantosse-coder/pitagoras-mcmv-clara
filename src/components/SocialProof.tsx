@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import camilaPhoto from '../assets/images/testimonial_camila_souza_1795699548164.jpg';
+import marcosPhoto from '../assets/images/testimonial_marcos_oliveira_1795699549342.jpg';
+import julianaRafaelPhoto from '../assets/images/testimonial_juliana_rafael_1795699549698.jpg';
 
 interface TestimonialItem {
   id: string;
@@ -21,7 +24,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     tierAndOutcome: 'Exemplo ilustrativo · Faixa 2 · Subsídio estimado na simulação',
     quote:
       'Eu pagava R$ 1.450 de aluguel e achava que minha renda não seria suficiente. A Clara mostrou uma estimativa do meu enquadramento, usei meu FGTS na entrada após análise da Caixa e fechei o contrato.',
-    photoUrl: '/src/assets/images/testimonial_camila_souza_1795699548164.jpg',
+    photoUrl: camilaPhoto,
   },
   {
     id: 'marcos-oliveira',
@@ -32,7 +35,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     tierAndOutcome: 'Exemplo ilustrativo · Faixa 3 · Uso de tempo de FGTS',
     quote:
       'Como trabalho com carteira assinada há 5 anos, pude verificar a redução na taxa de juros pelo tempo de FGTS. Quando o corretor assumiu meu atendimento, já estava com os dados da pré-análise organizados.',
-    photoUrl: '/src/assets/images/testimonial_marcos_oliveira_1795699549342.jpg',
+    photoUrl: marcosPhoto,
   },
   {
     id: 'juliana-rafael',
@@ -43,7 +46,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     tierAndOutcome: 'Exemplo ilustrativo · Faixa 2 · Composição de renda',
     quote:
       'Somamos nossas duas rendas na simulação inicial para estimar o valor máximo do imóvel de 2 quartos. Depois seguimos com a validação documental completa junto ao corretor até a assinatura.',
-    photoUrl: '/src/assets/images/testimonial_juliana_rafael_1795699549698.jpg',
+    photoUrl: julianaRafaelPhoto,
   },
 ];
 

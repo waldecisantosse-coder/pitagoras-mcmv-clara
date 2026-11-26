@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 
@@ -107,16 +107,23 @@ Como conduzir a conversa:
 async function callGeminiWithRetry(
   contents: Array<{ role: string; parts: Array<{ text: string }> }>
 ) {
-  const maxAttempts = 3;
+  const attempts: Array<{ model: string; delayMs: number }> = [
+    { model: 'gemini-4-hydrogen', delayMs: 500 },
+    { model: 'gemini-4-hydrogen', delayMs: 800 },
+    { model: 'gemini-3.1-flash-lite', delayMs: 800 },
+    { model: 'gemini-3.1-flash-lite', delayMs: 0 },
+  ];
   let lastError: unknown;
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+  for (let i = 0; i < attempts.length; i += 1) {
+    const { model, delayMs } = attempts[i];
     try {
       return await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+        model,
         contents,
         config: {
           systemInstruction: SYSTEM_INSTRUCTION,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -166,10 +173,12 @@ async function callGeminiWithRetry(
         msg.includes('UNAVAILABLE') ||
         msg.includes('RESOURCE_EXHAUSTED') ||
         msg.includes('fetch failed');
-      if (!isTransient || attempt === maxAttempts) {
+      if (!isTransient || i === attempts.length - 1) {
         throw err;
       }
-      await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+      if (delayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
     }
   }
 

@@ -1,3 +1,7 @@
+import jardimHorizonteImg from '../assets/images/condo_jardim_horizonte_1795607395567.jpg';
+import parqueAlvoradaImg from '../assets/images/condo_parque_alvorada_1795607396744.jpg';
+import heroResidenceImg from '../assets/images/hero_mcmv_residence_1795607395861.jpg';
+
 export type McmvTier = 'Faixa 1' | 'Faixa 2' | 'Faixa 3' | 'Acima da Faixa';
 
 export type LeadStatus =
@@ -60,7 +64,7 @@ export const CURATED_DEVELOPMENTS: DevelopmentItem[] = [
     deliveryLabel: 'Entrega Dez/2026',
     eligibleTiers: ['Faixa 1', 'Faixa 2', 'Faixa 3'],
     highlights: ['Varanda privativa', 'Portaria 24h', 'Entrada parcelada em 48x'],
-    imageUrl: '/src/assets/images/condo_jardim_horizonte_1795607395567.jpg',
+    imageUrl: jardimHorizonteImg,
   },
   {
     id: 'parque-alvorada',
@@ -74,7 +78,7 @@ export const CURATED_DEVELOPMENTS: DevelopmentItem[] = [
     deliveryLabel: 'Pronto para Morar',
     eligibleTiers: ['Faixa 2', 'Faixa 3'],
     highlights: ['Piscina e deck', 'A 600m do metrô', 'Aceita FGTS na entrada'],
-    imageUrl: '/src/assets/images/condo_parque_alvorada_1795607396744.jpg',
+    imageUrl: parqueAlvoradaImg,
   },
   {
     id: 'jardim-tropical',
@@ -88,7 +92,7 @@ export const CURATED_DEVELOPMENTS: DevelopmentItem[] = [
     deliveryLabel: 'Obras Avançadas',
     eligibleTiers: ['Faixa 1', 'Faixa 2', 'Faixa 3'],
     highlights: ['Bosque arborizado', 'Espaço gourmet', 'Documentação gratuita'],
-    imageUrl: '/src/assets/images/hero_mcmv_residence_1795607395861.jpg',
+    imageUrl: heroResidenceImg,
   },
 ];
 
